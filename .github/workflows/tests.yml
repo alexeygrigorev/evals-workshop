@@ -19,7 +19,7 @@ env:
 
 jobs:
   test:
-    runs-on: [self-hosted, hetzner]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_MODE == 'contabo' && '["self-hosted","contabo"]' || '["ubuntu-24.04"]') }}
     steps:
       - uses: actions/checkout@v4
 

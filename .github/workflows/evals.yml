@@ -31,7 +31,7 @@ env:
 jobs:
   compare:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-evals'
-    runs-on: [self-hosted, hetzner]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_MODE == 'contabo' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && '["self-hosted","contabo"]' || '["ubuntu-24.04"]') }}
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
@@ -82,6 +82,8 @@ jobs:
 
       - name: Compare
         id: compare
+        env:
+          FEATURE_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           BASE_SHORT=$(echo "${{ steps.refs.outputs.base_sha }}" | cut -c1-7)
           FEATURE_SHORT=$(echo "${{ steps.refs.outputs.feature_sha }}" | cut -c1-7)
@@ -90,7 +92,7 @@ jobs:
             --base "$RUNNER_TEMP/out/base_judged.json" \
             --feature "$RUNNER_TEMP/out/feature_judged.json" \
             --base-label "main @ $BASE_SHORT" \
-            --feature-label "${{ github.head_ref || github.ref_name }} @ $FEATURE_SHORT" \
+            --feature-label "$FEATURE_REF @ $FEATURE_SHORT" \
             --output "$RUNNER_TEMP/out/comparison.md" \
             --fail-on-regression
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
